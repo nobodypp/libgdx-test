@@ -10,22 +10,25 @@ import com.badlogic.gdx.utils.Array;
 public class PlayerFigure
 {
     private static final float walkingSpeed = 400.f;
-    
+
     private final Sprite sprite;
     private Vector2 targetPosition;
     private boolean reachedTarget = true;
     private final Animation<Texture> runningAnimation;
     private float runningStateTime;
     private final Texture texture;
-    
-    
-    public PlayerFigure(Vector2 startingPosition)
+    private final Level level;
+
+
+    public PlayerFigure(Level level)
     {
+        this.level = level;
+
         texture = new Texture("man.png");
         sprite = new Sprite(texture);
         sprite.setOriginCenter();
-        sprite.setPosition(startingPosition.x, startingPosition.y);
-        
+        sprite.setPosition(level.getStartingPosition().x, level.getStartingPosition().y);
+
         Array<Texture> textures = new Array<>();
         textures.add(new Texture("running/running_0001.png"));
         textures.add(new Texture("running/running_0002.png"));
@@ -40,10 +43,10 @@ public class PlayerFigure
         textures.add(new Texture("running/running_0011.png"));
         textures.add(new Texture("running/running_0012.png"));
         textures.add(new Texture("running/running_0013.png"));
-        
+
         runningAnimation = new Animation<>(0.07f, textures, Animation.PlayMode.LOOP);
     }
-    
+
     public void render(SpriteBatch batch, float delta)
     {
         if (!reachedTarget)
@@ -63,18 +66,18 @@ public class PlayerFigure
                 runningStateTime += delta;
             }
         }
-        
+
         sprite.draw(batch);
     }
-    
+
     public Vector2 getPosition() {return new Vector2(sprite.getX(), sprite.getY()); }
-    
+
     public void targetPosition(Vector2 position)
     {
-        targetPosition = position;
+        targetPosition = level.pixelToClosestWorldPosition(position);
         reachedTarget = false;
-        if (position.cpy().sub(sprite.getBoundingRectangle().getCenter(new Vector2())).x < 0) sprite.setScale(-1, 1);
+        if (targetPosition.cpy().sub(sprite.getBoundingRectangle().getCenter(new Vector2())).x < 0) sprite.setScale(-1, 1);
         else sprite.setScale(1, 1);
-        runningStateTime = 0.f;
+        runningStateTime = 0f;
     }
 }

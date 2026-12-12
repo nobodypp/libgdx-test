@@ -25,7 +25,7 @@ public class CombatScreen implements Screen
         camera = new OrthographicCamera();
         viewport = new ScreenViewport(camera);
         level = new Level();
-        player = new PlayerFigure(level.getStartingPosition());
+        player = new PlayerFigure(level);
         uiManager = new UIManager();
         
         camera.position.set(player.getPosition().x, player.getPosition().y, 0);

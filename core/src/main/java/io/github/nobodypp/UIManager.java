@@ -35,46 +35,43 @@ public class UIManager implements Disposable
         rootTable.row();
         rootTable.add(bottomBar).height(Value.percentHeight(0.1f, rootTable)).expandX().fillX();
 
-//        leftDivider.setDebug(true);
         leftDivider.add(leftBar).width(Value.percentWidth(0.06f, leftDivider)).expandY().fillY().top()
                 .padLeft(Value.percentWidth(0.01f, leftDivider)).padTop(Value.percentHeight(0.02f, leftDivider));
         leftDivider.add(topAndRight).expand().fill();
 
-//        leftBar.setDebug(true);
-        Value leftButtonHeight = Value.percentHeight(0.2f, leftDivider);
-        Value leftButtonBottomPadding = Value.percentHeight(0.01f, leftDivider);
-        leftBar.add(new TextButton("A", skin)).expandX().fill().height(leftButtonHeight).padBottom(leftButtonBottomPadding); leftBar.row();
-        leftBar.add(new TextButton("B", skin)).expandX().fill().height(leftButtonHeight).padBottom(leftButtonBottomPadding); leftBar.row();
-        leftBar.add(new TextButton("C", skin)).expandX().fill().height(leftButtonHeight).padBottom(leftButtonBottomPadding); leftBar.row();
-        leftBar.add(new TextButton("D", skin)).expand().fillX().height(leftButtonHeight).top();
+        leftBar.defaults().expandX().height(Value.percentHeight(0.2f, leftDivider)).padBottom(Value.percentHeight(0.01f, leftDivider));
+        leftBar.add(new TextButton("A", skin)).fill(); leftBar.row();
+        leftBar.add(new TextButton("B", skin)).fill(); leftBar.row();
+        leftBar.add(new TextButton("C", skin)).fill(); leftBar.row();
+        leftBar.add(new TextButton("D", skin)).fillX().top().pad(0f).expandY();
 
-        topAndRight.setDebug(true);
         topAndRight.add(topButtons).height(Value.percentHeight(0.15f, topAndRight)).right().expandX()
                 .padRight(Value.percentWidth(0.01f, topAndRight));
         topAndRight.row();
         topAndRight.add(apBar).expand().bottom().right().width(Value.percentWidth(0.02f, topAndRight)).height(Value.percentHeight(0.6f, topAndRight))
                 .padRight(Value.percentWidth(0.005f, topAndRight)).padBottom(Value.percentHeight(0.01f, topAndRight));
-//
-//        topButtons.add(new TextButton("-", skin)).expand().fill().pad(Value.percentHeight(0.07f, topButtons));
-//        topButtons.add(new TextButton("+", skin)).expand().fill().pad(Value.percentHeight(0.07f, topButtons));
-//        topButtons.add(new TextButton("> <", skin)).expand().fill().pad(Value.percentHeight(0.07f, topButtons));
-//        topButtons.add(new TextButton("SAV", skin)).expand().fill().pad(Value.percentHeight(0.07f, topButtons));
-//        topButtons.add(new TextButton("OPT", skin)).expand().fill().pad(Value.percentHeight(0.07f, topButtons));
-//        topButtons.add(new TextButton("MENU", skin)).expand().fill().pad(Value.percentHeight(0.07f, topButtons));
-//        topButtons.row();
-//        topButtons.add(new TextButton("INV", skin)).expand().fill().pad(Value.percentHeight(0.07f, topButtons));
-//        topButtons.add(new TextButton("CHA", skin)).expand().fill().pad(Value.percentHeight(0.07f, topButtons));
-//        topButtons.add(new TextButton("MAG", skin)).expand().fill().pad(Value.percentHeight(0.07f, topButtons));
-//        topButtons.add(new TextButton("MAP", skin)).expand().fill().pad(Value.percentHeight(0.07f, topButtons));
-//        topButtons.add(new TextButton("JRN", skin)).expand().fill().pad(Value.percentHeight(0.07f, topButtons));
-//        topButtons.add(new TextButton("TEAM", skin)).expand().fill().pad(Value.percentHeight(0.07f, topButtons));
-//
-//        apBar.setValue(20);
-//
-////        bottomBar.setDebug(true);
-//        bottomBar.add(abilitiesTable).expand().fill().uniform().left().padBottom(Value.percentHeight(0.1f, bottomBar));
-//        bottomBar.add(activeWeapons).expandY().fill().width(Value.percentWidth(0.24f, bottomBar));
-//        bottomBar.add(combatControls).expand().uniform().right().fill();
+
+        topButtons.defaults().expand().fill().uniform().pad(Value.percentHeight(0.07f, topButtons));
+        topButtons.add(new TextButton("-", skin));
+        topButtons.add(new TextButton("+", skin));
+        topButtons.add(new TextButton("> <", skin));
+        topButtons.add(new TextButton("SAV", skin));
+        topButtons.add(new TextButton("OPT", skin));
+        topButtons.add(new TextButton("MENU", skin));
+        topButtons.row();
+        topButtons.add(new TextButton("INV", skin));
+        topButtons.add(new TextButton("CHA", skin));
+        topButtons.add(new TextButton("MAG", skin));
+        topButtons.add(new TextButton("MAP", skin));
+        topButtons.add(new TextButton("JRN", skin));
+        topButtons.add(new TextButton("TEAM", skin));
+
+        apBar.setValue(20);
+
+        bottomBar.setDebug(true);
+        bottomBar.add(abilitiesTable).expand().fill().uniform().left().padBottom(Value.percentHeight(0.1f, bottomBar));
+        bottomBar.add(activeWeapons).expandY().fill().width(Value.percentWidth(0.24f, bottomBar));
+        bottomBar.add(combatControls).expand().uniform().right().fill();
 //
 ////        abilitiesTable.setDebug(true);
 //        for(int i = 0; i < 16; i++)

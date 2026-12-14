@@ -17,7 +17,7 @@ public class UIManager implements Disposable
         Table rootTable = new Table();
         rootTable.setFillParent(true);
         stage.addActor(rootTable);
-
+        
         Table leftDivider = new Table();
         Table bottomBar = new Table();
         Table leftBar = new Table();
@@ -29,12 +29,11 @@ public class UIManager implements Disposable
         Table attackTypes = new Table();
         Table turnButtons = new Table();
         ProgressBar apBar = new ProgressBar(0, 100, 1, true, skin);
-
-//        rootTable.setDebug(true, true);
+        
         rootTable.add(leftDivider).expand().fill();
         rootTable.row();
         rootTable.add(bottomBar).height(Value.percentHeight(0.1f, rootTable)).expandX().fillX();
-
+        
         leftDivider.add(leftBar).width(Value.percentWidth(0.06f, leftDivider)).expandY().fillY().top()
                 .padLeft(Value.percentWidth(0.01f, leftDivider)).padTop(Value.percentHeight(0.02f, leftDivider));
         leftDivider.add(topAndRight).expand().fill();
@@ -68,38 +67,39 @@ public class UIManager implements Disposable
 
         apBar.setValue(20);
 
-        bottomBar.setDebug(true);
         bottomBar.add(abilitiesTable).expand().fill().uniform().left().padBottom(Value.percentHeight(0.1f, bottomBar));
         bottomBar.add(activeWeapons).expandY().fill().width(Value.percentWidth(0.24f, bottomBar));
         bottomBar.add(combatControls).expand().uniform().right().fill();
-//
-////        abilitiesTable.setDebug(true);
-//        for(int i = 0; i < 16; i++)
-//        {
-//            abilitiesTable.add(new TextButton("", skin)).expandY().size(Value.percentHeight(0.5f, abilitiesTable)).pad(Value.percentHeight(0.02f, abilitiesTable));
-//            if (i == 7) abilitiesTable.row();
-//        }
-//
-//        Value weaponPadding = Value.percentHeight(0.07f, bottomBar);
-//
-//        activeWeapons.add(new TextButton("WEAPON 1", skin)).expand().fill().pad(weaponPadding);
-//        activeWeapons.add(new TextButton("WEAPON 2", skin)).expand().fill().pad(weaponPadding);
-//
-//        combatControls.add(attackTypes).width(Value.percentWidth(0.6f, combatControls)).expandY().fill().pad(Value.percentHeight(0.1f, combatControls));
-//        combatControls.add(turnButtons).width(Value.percentWidth(0.15f, combatControls)).expand().fillY().right().pad(Value.percentHeight(0.1f, combatControls));
-//
-//        attackTypes.add(new TextButton("1. Weak", skin)).expand().fill().pad(Value.percentHeight(0.05f, attackTypes));
-//        attackTypes.add(new TextButton("2. Normal", skin)).expand().fill().pad(Value.percentHeight(0.05f, attackTypes));
-//        attackTypes.row();
-//        attackTypes.add(new TextButton("3. Strong", skin)).expand().fill().pad(Value.percentHeight(0.05f, attackTypes));
-//        attackTypes.add(new TextButton("4. Head", skin)).expand().fill().pad(Value.percentHeight(0.05f, attackTypes));
-//        attackTypes.row();
-//        attackTypes.add(new TextButton("5. Torso", skin)).expand().fill().pad(Value.percentHeight(0.05f, attackTypes));
-//        attackTypes.add(new TextButton("6. Legs", skin)).expand().fill().pad(Value.percentHeight(0.05f, attackTypes));
-//
-//        turnButtons.add(new TextButton("TURN", skin)).expand().fill().padBottom(Value.percentHeight(0.15f, turnButtons));
-//        turnButtons.row();
-//        turnButtons.add(new TextButton("END", skin)).expand().fill();
+
+        abilitiesTable.defaults().expandY().size(Value.percentHeight(0.4f, abilitiesTable)).pad(Value.percentHeight(0.02f, abilitiesTable));
+        for(int i = 0; i < 16; i++)
+        {
+            abilitiesTable.add(new TextButton("", skin));
+            if (i == 7) abilitiesTable.row();
+        }
+
+        activeWeapons.defaults().expand().fill().pad(Value.percentHeight(0.07f, bottomBar));
+        activeWeapons.add(new TextButton("WEAPON 1", skin));
+        activeWeapons.add(new TextButton("WEAPON 2", skin));
+
+        combatControls.defaults().expandY().fillY().pad(Value.percentHeight(0.05f, bottomBar));
+        combatControls.add(attackTypes).width(Value.percentWidth(0.6f, combatControls)).fill();
+        combatControls.add(turnButtons).width(Value.percentWidth(0.15f, combatControls)).expandX().right();
+
+        attackTypes.defaults().expand().fill().minHeight(0f).pad(Value.percentHeight(0.05f, bottomBar));
+        attackTypes.add(new TextButton("", skin));
+        attackTypes.add(new TextButton("", skin));
+        attackTypes.row();
+        attackTypes.add(new TextButton("", skin));
+        attackTypes.add(new TextButton("", skin));
+        attackTypes.row();
+        attackTypes.add(new TextButton("", skin));
+        attackTypes.add(new TextButton("", skin));
+
+        turnButtons.defaults().expand().fill().minHeight(0f);
+        turnButtons.add(new TextButton("", skin)).padBottom(Value.percentHeight(0.05f, bottomBar));
+        turnButtons.row();
+        turnButtons.add(new TextButton("", skin));
     }
 
     public Stage getStage() {return stage;}

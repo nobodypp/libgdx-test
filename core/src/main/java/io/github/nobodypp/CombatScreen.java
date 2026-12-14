@@ -5,7 +5,6 @@ import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 
@@ -15,24 +14,19 @@ public class CombatScreen implements Screen
     private final OrthographicCamera camera;
     private final ScreenViewport viewport;
     private final Level level;
-    private final SpriteBatch spriteBatch;
-    
-    private final PlayerFigure player;
     
     public CombatScreen()
     {
-        spriteBatch = new SpriteBatch();
         camera = new OrthographicCamera();
         viewport = new ScreenViewport(camera);
         level = new Level();
-        player = new PlayerFigure(level);
         uiManager = new UIManager();
+        CombatInput input = new CombatInput(camera, viewport, level);
+        InputMultiplexer inputMultiplexer = new InputMultiplexer();
         
-        camera.position.set(player.getPosition().x, player.getPosition().y, 0);
+        camera.position.set(level.getPlayerPosition().x, level.getPlayerPosition().y, 0);
         camera.update();
         
-        CombatInput input = new CombatInput(camera, viewport, player);
-        InputMultiplexer inputMultiplexer = new InputMultiplexer();
         inputMultiplexer.addProcessor(uiManager.getStage());
         inputMultiplexer.addProcessor(input);
         Gdx.input.setInputProcessor(inputMultiplexer);
@@ -53,15 +47,7 @@ public class CombatScreen implements Screen
         camera.update();
         viewport.apply();
         
-        level.render(camera);
-        
-        spriteBatch.setProjectionMatrix(camera.combined);
-        spriteBatch.begin();
-        
-        player.render(spriteBatch, delta);
-        
-        spriteBatch.end();
-        
+        level.render(camera, delta);
         uiManager.render(delta);
     }
     
@@ -96,7 +82,6 @@ public class CombatScreen implements Screen
     public void dispose()
     {
         uiManager.dispose();
-        spriteBatch.dispose();
         level.dispose();
     }
 }

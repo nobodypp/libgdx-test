@@ -11,17 +11,17 @@ public class CombatInput extends InputAdapter
 {
     private final OrthographicCamera camera;
     private final Viewport viewport;
-    private final PlayerFigure player;
+    private final Level level;
     
     private boolean dragging = false;
     private boolean clicking = false;
     private final Vector2 previousMousePos = new Vector2();
     
-    public CombatInput(OrthographicCamera camera, Viewport viewport, PlayerFigure player)
+    public CombatInput(OrthographicCamera camera, Viewport viewport, Level level)
     {
         this.camera = camera;
         this.viewport = viewport;
-        this.player = player;
+        this.level = level;
     }
     
     @Override
@@ -43,7 +43,7 @@ public class CombatInput extends InputAdapter
         
         if (clicking)
         {
-            player.targetPosition(viewport.unproject(new Vector2(screenX, screenY)));
+            level.mouseClicked(viewport.unproject(new Vector2(screenX, screenY)));
         }
         dragging = false;
         return true;

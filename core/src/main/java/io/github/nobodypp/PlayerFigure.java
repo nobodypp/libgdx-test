@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
+import org.jetbrains.annotations.NotNull;
 
 public class PlayerFigure
 {
@@ -17,17 +18,14 @@ public class PlayerFigure
     private final Animation<Texture> runningAnimation;
     private float runningStateTime;
     private final Texture texture;
-    private final Level level;
 
 
-    public PlayerFigure(Level level)
+    public PlayerFigure(@NotNull Vector2 startingPosition)
     {
-        this.level = level;
-
         texture = new Texture("man.png");
         sprite = new Sprite(texture);
         sprite.setOriginCenter();
-        sprite.setPosition(level.getStartingPosition().x, level.getStartingPosition().y);
+        sprite.setPosition(startingPosition.x, startingPosition.y);
 
         Array<Texture> textures = new Array<>();
         textures.add(new Texture("running/running_0001.png"));
@@ -72,9 +70,9 @@ public class PlayerFigure
 
     public Vector2 getPosition() {return new Vector2(sprite.getX(), sprite.getY()); }
 
-    public void targetPosition(Vector2 position)
+    public void targetPosition(Vector2 levelPosition)
     {
-        targetPosition = level.pixelToClosestWorldPosition(position);
+        targetPosition = levelPosition;
         reachedTarget = false;
         if (targetPosition.cpy().sub(sprite.getBoundingRectangle().getCenter(new Vector2())).x < 0) sprite.setScale(-1, 1);
         else sprite.setScale(1, 1);

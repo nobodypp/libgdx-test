@@ -15,6 +15,10 @@ import com.badlogic.gdx.utils.ObjectSet;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
+import javax.xml.stream.events.NotationDeclaration;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.PriorityQueue;
 
 public class Level implements Disposable
@@ -26,54 +30,42 @@ public class Level implements Disposable
     private final PlayerFigure player;
     private final SpriteBatch spriteBatch;
     
-    public class Node implements Comparable<Node>
+    public static class Node
     {
         public final int x;
         public final int y;
-        public float cost;
-        private static final int maxSize = 1000;
-        private static final float sqrt2 = 1.41421356f;
         
         public Node(int x, int y)
         {
             this.x = x;
             this.y = y;
-            cost = 0;
-        }
-        
-        public Node(int x, int y, float cost)
-        {
-            this.x = x;
-            this.y = y;
-            this.cost = cost;
-        }
-        
-        public Node translated(int deltaX, int deltaY)
-        {
-            assert -1 <= deltaX && deltaX <= 1 && -1 <= deltaY && deltaY <= 1;
-            Node node = new Node(x - deltaX, y - deltaY, cost);
-            if (deltaX != 0 && deltaY != 0) node.cost += sqrt2;
-            else if (deltaX != 0 || deltaY != 0) node.cost += 1;
-            return node;
         }
         
         @Override
-        public int compareTo(@NotNull Node o) { return Float.compare(cost, o.cost); }
-        
-//        @Override
-//        public boolean equals(Object obj)
-//        {
-//            if (this == obj) return true;
-//
-//            if (!(obj instanceof Node other)) return false;
-//
-//            return x == other.x && y == other.y;
-//        }
+        public boolean equals(Object obj)
+        {
+            if (this == obj) return true;
+            if (!(obj instanceof Node other)) return false;
+            
+            return x == other.x && y == other.y;
+        }
         
         @Override
         public int hashCode()
         {
-            return maxSize * x + y;
+            return 31 * x + y;
+        }
+    }
+    
+    private static class QueueEntry
+    {
+        final Node node;
+        final float fScore;
+        
+        QueueEntry(Node node, float fScore)
+        {
+            this.node = node;
+            this.fScore = fScore;
         }
     }
 
@@ -129,7 +121,19 @@ public class Level implements Disposable
     
     public void mouseClicked(Vector2 mouseWorldPosition)
     {
-        player.targetPosition(pixelToClosestWorldPosition(mouseWorldPosition));
+        Vector2 playerWorldPosition = pixelToClosestWorldPosition(player.getPosition());
+        playerWorldPosition.x /= groundLayer.getTileWidth() * renderer.getUnitScale();
+        playerWorldPosition.y /= groundLayer.getTileHeight() * renderer.getUnitScale();
+        Vector2 destinationWorldPosition = pixelToClosestWorldPosition(mouseWorldPosition);
+        destinationWorldPosition.x /= groundLayer.getTileWidth() * renderer.getUnitScale();
+        destinationWorldPosition.y /= groundLayer.getTileHeight() * renderer.getUnitScale();
+        Array<Node> path = findPath(new Node((int) playerWorldPosition.x, (int) playerWorldPosition.y), new Node((int) destinationWorldPosition.x, (int) destinationWorldPosition.y));
+        if (path.size >= 2)
+        {
+            player.targetPosition(new Vector2(path.get(1).x * groundLayer.getTileWidth() * renderer.getUnitScale(), path.get(1).y * groundLayer.getTileHeight() * renderer.getUnitScale()));
+        }
+        
+//        player.targetPosition(pixelToClosestWorldPosition(mouseWorldPosition));
     }
     
     public Vector2 getPlayerPosition()
@@ -142,25 +146,70 @@ public class Level implements Disposable
         return node.x > 0 && node.x <= groundLayer.getWidth() && node.y > 0 && node.y <= groundLayer.getHeight();
     }
     
-    public Array<Node> findPath(Node start, Node end)
+    private float heuristic(@NotNull Node a, @NotNull Node b)
+    {
+        int dx = Math.abs(a.x - b.x);
+        int dy = Math.abs(a.y - b.y);
+        return Math.max(dx, dy) + (1.41421356f - 1f) * Math.min(dx, dy);
+    }
+    
+    private @NotNull Array<Node> reconstructPath(Map<Node, Node> cameFrom, Node current)
     {
         Array<Node> path = new Array<>();
-        PriorityQueue<Node> queue = new PriorityQueue<>();
-        ObjectSet<Node> visited = new ObjectSet<>();
-        start.cost = 0;
-        queue.add(start);
         
-        Node node;
-        while (!queue.isEmpty())
+        while (current != null)
         {
-            node = queue.poll();
-            visited.add(node);
-            if (isNodeFree(node))
-            {
+            path.add(current);
+            current = cameFrom.get(current);
+        }
+        
+        path.reverse();
+        return path;
+    }
+    
+    public Array<Node> findPath(Node start, Node end)
+    {
+        Map<Node, Float> gScore = new HashMap<>();
+        Map<Node, Node> cameFrom = new HashMap<>();
+        ObjectSet<Node> closedSet = new ObjectSet<>();
+        PriorityQueue<QueueEntry> openSet = new PriorityQueue<>(Comparator.comparingDouble(entry -> entry.fScore));
+        
+        gScore.put(start, 0f);
+        openSet.add(new QueueEntry(start, heuristic(start, end)));
+        
+        while (!openSet.isEmpty())
+        {
+            QueueEntry entry = openSet.poll();
+            Node current = entry.node;
             
+            if (current.equals(end)) return reconstructPath(cameFrom, current);
+            
+            if (entry.fScore > gScore.get(current) + heuristic(current, end)) continue;
+            if (!closedSet.add(current)) continue;
+            
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    if (dx == 0 && dy == 0) continue;
+                    
+                    Node neighbor = new Node(current.x + dx, current.y + dy);
+                    
+                    if (!isNodeFree(neighbor) || closedSet.contains(neighbor)) continue;
+                    
+                    float tentativeGScore = gScore.get(current) +
+                            dx != 0 && dy != 0 ? 1.41421356f : 1f;
+                    
+                    if (tentativeGScore < gScore.getOrDefault(neighbor, Float.POSITIVE_INFINITY))
+                    {
+                        cameFrom.put(neighbor, current);
+                        gScore.put(neighbor, tentativeGScore);
+                        openSet.add(new QueueEntry(neighbor, tentativeGScore + heuristic(neighbor, end) ));
+                    }
+                }
             }
         }
         
-        return path;
+        return new Array<>();
     }
 }

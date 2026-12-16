@@ -68,7 +68,7 @@ public class PlayerFigure implements Disposable
         sprite.draw(batch);
     }
 
-    public Vector2 getPosition() {return new Vector2(sprite.getX(), sprite.getY()); }
+    public Vector2 getPosition() {return sprite.getBoundingRectangle().getCenter(new Vector2()); }
 
     public void targetPosition(Vector2 levelPosition)
     {

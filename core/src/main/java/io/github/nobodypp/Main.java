@@ -8,8 +8,7 @@ public class Main extends Game
     private CombatScreen screen;
 
     @Override
-    public void create()
-    {
+    public void create() {
         screen = new CombatScreen();
         setScreen(screen);
     }

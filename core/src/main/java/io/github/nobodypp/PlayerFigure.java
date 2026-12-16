@@ -6,9 +6,10 @@ import com.badlogic.gdx.graphics.g2d.Sprite;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.Disposable;
 import org.jetbrains.annotations.NotNull;
 
-public class PlayerFigure
+public class PlayerFigure implements Disposable
 {
     private static final float walkingSpeed = 400.f;
 
@@ -17,32 +18,31 @@ public class PlayerFigure
     private boolean reachedTarget = true;
     private final Animation<Texture> runningAnimation;
     private float runningStateTime;
-    private final Texture texture;
-
+    private final Texture standingTexture;
+    private final Array<Texture> runningFrames = new Array<>();
 
     public PlayerFigure(@NotNull Vector2 startingPosition)
     {
-        texture = new Texture("man.png");
-        sprite = new Sprite(texture);
+        standingTexture = new Texture("man.png");
+        sprite = new Sprite(standingTexture);
         sprite.setOriginCenter();
         sprite.setPosition(startingPosition.x, startingPosition.y);
 
-        Array<Texture> textures = new Array<>();
-        textures.add(new Texture("running/running_0001.png"));
-        textures.add(new Texture("running/running_0002.png"));
-        textures.add(new Texture("running/running_0003.png"));
-        textures.add(new Texture("running/running_0004.png"));
-        textures.add(new Texture("running/running_0005.png"));
-        textures.add(new Texture("running/running_0006.png"));
-        textures.add(new Texture("running/running_0007.png"));
-        textures.add(new Texture("running/running_0008.png"));
-        textures.add(new Texture("running/running_0009.png"));
-        textures.add(new Texture("running/running_0010.png"));
-        textures.add(new Texture("running/running_0011.png"));
-        textures.add(new Texture("running/running_0012.png"));
-        textures.add(new Texture("running/running_0013.png"));
+        runningFrames.add(new Texture("running/running_0001.png"));
+        runningFrames.add(new Texture("running/running_0002.png"));
+        runningFrames.add(new Texture("running/running_0003.png"));
+        runningFrames.add(new Texture("running/running_0004.png"));
+        runningFrames.add(new Texture("running/running_0005.png"));
+        runningFrames.add(new Texture("running/running_0006.png"));
+        runningFrames.add(new Texture("running/running_0007.png"));
+        runningFrames.add(new Texture("running/running_0008.png"));
+        runningFrames.add(new Texture("running/running_0009.png"));
+        runningFrames.add(new Texture("running/running_0010.png"));
+        runningFrames.add(new Texture("running/running_0011.png"));
+        runningFrames.add(new Texture("running/running_0012.png"));
+        runningFrames.add(new Texture("running/running_0013.png"));
 
-        runningAnimation = new Animation<>(0.07f, textures, Animation.PlayMode.LOOP);
+        runningAnimation = new Animation<>(0.07f, runningFrames, Animation.PlayMode.LOOP);
     }
 
     public void render(SpriteBatch batch, float delta)
@@ -54,7 +54,7 @@ public class PlayerFigure
             {
                 sprite.setCenter(targetPosition.x, targetPosition.y);
                 reachedTarget = true;
-                sprite.setTexture(texture);
+                sprite.setTexture(standingTexture);
             }
             else
             {
@@ -77,5 +77,15 @@ public class PlayerFigure
         if (targetPosition.cpy().sub(sprite.getBoundingRectangle().getCenter(new Vector2())).x < 0) sprite.setScale(-1, 1);
         else sprite.setScale(1, 1);
         runningStateTime = 0f;
+    }
+    
+    @Override
+    public void dispose()
+    {
+        standingTexture.dispose();
+        for (int i = 0; i < runningFrames.size; i++)
+        {
+            runningFrames.get(i).dispose();
+        }
     }
 }

@@ -15,7 +15,6 @@ import com.badlogic.gdx.utils.ObjectSet;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
-import javax.xml.stream.events.NotationDeclaration;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
@@ -30,44 +29,23 @@ public class Level implements Disposable
     private final PlayerFigure player;
     private final SpriteBatch spriteBatch;
     
-    public static class Node
-    {
-        public final int x;
-        public final int y;
-        
-        public Node(int x, int y)
+    public record Node(int x, int y)
         {
-            this.x = x;
-            this.y = y;
-        }
-        
-        @Override
-        public boolean equals(Object obj)
-        {
-            if (this == obj) return true;
-            if (!(obj instanceof Node other)) return false;
             
-            return x == other.x && y == other.y;
+            @Override
+            public boolean equals(Object obj)
+            {
+                if (this == obj) return true;
+                if (!(obj instanceof Node other)) return false;
+                
+                return x == other.x && y == other.y;
+            }
+            
         }
-        
-        @Override
-        public int hashCode()
-        {
-            return 31 * x + y;
-        }
-    }
     
-    private static class QueueEntry
-    {
-        final Node node;
-        final float fScore;
-        
-        QueueEntry(Node node, float fScore)
+    private record QueueEntry(Node node, float fScore)
         {
-            this.node = node;
-            this.fScore = fScore;
         }
-    }
 
     public Level()
     {

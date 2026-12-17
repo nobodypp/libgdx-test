@@ -11,14 +11,10 @@ import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Disposable;
-import com.badlogic.gdx.utils.ObjectSet;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.PriorityQueue;
+import java.util.*;
 
 public class Level implements Disposable
 {
@@ -28,33 +24,28 @@ public class Level implements Disposable
     private final MapLayer objectLayer;
     private final PlayerFigure player;
     private final SpriteBatch spriteBatch;
+    static final float[] PRZEKATNA = {0, 1, 1.4142135623730951f};
     
-    public record Node(int x, int y)
-        {
-            
-            @Override
-            public boolean equals(Object obj)
-            {
-                if (this == obj) return true;
-                if (!(obj instanceof Node other)) return false;
-                
-                return x == other.x && y == other.y;
-            }
-            
-        }
+    private final int gridWidth;
+    private final int gridHeight;
+    private final float tileWidth;
+    private final float tileHeight;
     
-    private record QueueEntry(Node node, float fScore)
-        {
-        }
-
     public Level()
     {
         map = new TmxMapLoader().load("tiled-map.tmx");
         renderer = new OrthogonalTiledMapRenderer(map, .5f);
         groundLayer = (TiledMapTileLayer) map.getLayers().get("ground");
+        tileWidth = groundLayer.getTileWidth() * renderer.getUnitScale();
+        tileHeight = groundLayer.getTileHeight() * renderer.getUnitScale();
+        
         objectLayer = map.getLayers().get("objects");
         player = new PlayerFigure(getStartingPosition());
         spriteBatch = new SpriteBatch();
+        
+        
+        gridWidth = groundLayer.getWidth() + 1;
+        gridHeight = groundLayer.getHeight() + 1;
     }
 
     public void render(OrthographicCamera camera, float delta)
@@ -82,15 +73,14 @@ public class Level implements Disposable
     @Contract(" -> new")
     private @NotNull Vector2 getStartingPosition()
     {
-        return pixelToClosestWorldPosition(((PointMapObject) objectLayer.getObjects().get("start")).getPoint().scl(renderer.getUnitScale()));
+        Vector2 position = new Vector2(((PointMapObject) objectLayer.getObjects().get("start")).getPoint());
+        position.scl(renderer.getUnitScale());
+        return pixelToClosestWorldPosition(position);
     }
     
     @Contract("_ -> new")
     private @NotNull Vector2 pixelToClosestWorldPosition(@NotNull Vector2 pixelPosition)
     {
-        float tileWidth = groundLayer.getTileWidth() * renderer.getUnitScale();
-        float tileHeight = groundLayer.getTileHeight() * renderer.getUnitScale();
-
         float x = Math.round(pixelPosition.x / tileWidth) * tileWidth;
         float y = Math.round(pixelPosition.y / tileHeight) * tileHeight;
 
@@ -100,18 +90,16 @@ public class Level implements Disposable
     public void mouseClicked(Vector2 mouseWorldPosition)
     {
         Vector2 playerWorldPosition = pixelToClosestWorldPosition(player.getPosition());
-        playerWorldPosition.x /= groundLayer.getTileWidth() * renderer.getUnitScale();
-        playerWorldPosition.y /= groundLayer.getTileHeight() * renderer.getUnitScale();
+        int startX = (int) (playerWorldPosition.x / tileWidth);
+        int startY = (int) (playerWorldPosition.y / tileHeight);
         Vector2 destinationWorldPosition = pixelToClosestWorldPosition(mouseWorldPosition);
-        destinationWorldPosition.x /= groundLayer.getTileWidth() * renderer.getUnitScale();
-        destinationWorldPosition.y /= groundLayer.getTileHeight() * renderer.getUnitScale();
-        Array<Node> path = findPath(new Node((int) playerWorldPosition.x, (int) playerWorldPosition.y), new Node((int) destinationWorldPosition.x, (int) destinationWorldPosition.y));
+        int destX = (int) (destinationWorldPosition.x / tileWidth);
+        int destY = (int) (destinationWorldPosition.y / tileHeight);
+        Array<Integer> path = findPath(startX, startY, destX, destY);
         if (path.size >= 2)
         {
-            player.targetPosition(new Vector2(path.get(1).x * groundLayer.getTileWidth() * renderer.getUnitScale(), path.get(1).y * groundLayer.getTileHeight() * renderer.getUnitScale()));
+            player.targetPosition(new Vector2(coordsToX(path.get(1)) * tileWidth, coordsToY(path.get(1)) * tileHeight));
         }
-        
-//        player.targetPosition(pixelToClosestWorldPosition(mouseWorldPosition));
     }
     
     public Vector2 getPlayerPosition()
@@ -119,51 +107,56 @@ public class Level implements Disposable
         return player.getPosition();
     }
     
-    public boolean isNodeFree(@NotNull Node node)
+    public boolean areCoordsFree(int x, int y)
     {
-        return node.x > 0 && node.x <= groundLayer.getWidth() && node.y > 0 && node.y <= groundLayer.getHeight();
+        return x > 0 && x < gridWidth && y > 0 && y < gridHeight;
     }
     
-    private float heuristic(@NotNull Node a, @NotNull Node b)
+    private int calculateCoords(int x, int y) {return x * gridHeight + y;}
+    private int coordsToX(int coords) {return  coords / gridHeight; }
+    private int coordsToY(int coords) {return coords % gridHeight;}
+    private float heuristic(int x, int y, int endX, int endY)
     {
-        int dx = Math.abs(a.x - b.x);
-        int dy = Math.abs(a.y - b.y);
-        return Math.max(dx, dy) + (1.41421356f - 1f) * Math.min(dx, dy);
+        int dx = Math.abs(endX - x);
+        int dy = Math.abs(endY - y);
+        int min = Math.min(dx, dy);
+        int max = Math.max(dx, dy);
+        return max + (1.41421356f - 1f) * min;
     }
     
-    private @NotNull Array<Node> reconstructPath(Map<Node, Node> cameFrom, Node current)
+    public Array<Integer> findPath(int startX, int startY, int endX, int endY)
     {
-        Array<Node> path = new Array<>();
+        if (!areCoordsFree(endX, endY)) return new Array<>();
         
-        while (current != null)
+        float[][] score = new float[gridWidth][gridHeight];
+        int[][] whereToGo = new int[gridWidth][gridHeight];
+        
+        for (int x = 0; x < gridWidth; x++)
         {
-            path.add(current);
-            current = cameFrom.get(current);
+            Arrays.fill(score[x], Float.POSITIVE_INFINITY);
+            Arrays.fill(whereToGo[x], -1);
         }
+        score[endX][endY] = 0f;
         
-        path.reverse();
-        return path;
-    }
-    
-    public Array<Node> findPath(Node start, Node end)
-    {
-        Map<Node, Float> gScore = new HashMap<>();
-        Map<Node, Node> cameFrom = new HashMap<>();
-        ObjectSet<Node> closedSet = new ObjectSet<>();
-        PriorityQueue<QueueEntry> openSet = new PriorityQueue<>(Comparator.comparingDouble(entry -> entry.fScore));
+        PriorityQueue<Map.Entry<Float, Integer>> queue = new PriorityQueue<>(Comparator.comparingDouble(Map.Entry::getKey));
+        queue.add(new AbstractMap.SimpleEntry<>(heuristic(endX, endY, startX, startY), calculateCoords(endX, endY)));
         
-        gScore.put(start, 0f);
-        openSet.add(new QueueEntry(start, heuristic(start, end)));
-        
-        while (!openSet.isEmpty())
+        boolean foundPath = false;
+        int x, y, nx, ny;
+        while (!queue.isEmpty())
         {
-            QueueEntry entry = openSet.poll();
-            Node current = entry.node;
+            Map.Entry<Float, Integer> entry = queue.poll();
+            int current = entry.getValue();
+            x = coordsToX(current);
+            y = coordsToY(current);
+            if (entry.getKey() > score[x][y] + heuristic(x, y, startX, startY))
+                continue;
             
-            if (current.equals(end)) return reconstructPath(cameFrom, current);
-            
-            if (entry.fScore > gScore.get(current) + heuristic(current, end)) continue;
-            if (!closedSet.add(current)) continue;
+            if (x == startX && y == startY)
+            {
+                foundPath = true;
+                break;
+            }
             
             for (int dx = -1; dx <= 1; dx++)
             {
@@ -171,23 +164,34 @@ public class Level implements Disposable
                 {
                     if (dx == 0 && dy == 0) continue;
                     
-                    Node neighbor = new Node(current.x + dx, current.y + dy);
+                    nx = x + dx; ny = y + dy;
+                    if (!areCoordsFree(nx, ny)) continue;
                     
-                    if (!isNodeFree(neighbor) || closedSet.contains(neighbor)) continue;
-                    
-                    float tentativeGScore = gScore.get(current) +
-                            dx != 0 && dy != 0 ? 1.41421356f : 1f;
-                    
-                    if (tentativeGScore < gScore.getOrDefault(neighbor, Float.POSITIVE_INFINITY))
+                    float tentativeScore = score[x][y] + PRZEKATNA[(dx * dx) + (dy * dy)];
+                    if (tentativeScore < score[nx][ny])
                     {
-                        cameFrom.put(neighbor, current);
-                        gScore.put(neighbor, tentativeGScore);
-                        openSet.add(new QueueEntry(neighbor, tentativeGScore + heuristic(neighbor, end) ));
+                        whereToGo[nx][ny] = current;
+                        score[nx][ny] = tentativeScore;
+                        
+                        float priority = tentativeScore + heuristic(nx, ny, startX, startY);
+                        queue.add(new AbstractMap.SimpleEntry<>(priority, calculateCoords(nx, ny)
+                        ));
                     }
                 }
             }
         }
         
-        return new Array<>();
+        if (!foundPath) return new Array<>();
+        
+        Array<Integer> path = new Array<>();
+        int current = calculateCoords(startX, startY);
+        path.add(current);
+        while (current != calculateCoords(endX, endY))
+        {
+            current = whereToGo[coordsToX(current)][coordsToY(current)];
+            if (current == -1) return new Array<>();
+            path.add(current);
+        }
+        return path;
     }
 }

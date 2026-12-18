@@ -5,11 +5,11 @@ import com.badlogic.gdx.Game;
 /** {@link com.badlogic.gdx.ApplicationListener} implementation shared by all platforms. */
 public class Main extends Game
 {
-    private CombatScreen screen;
+    private LocationScreen screen;
 
     @Override
     public void create() {
-        screen = new CombatScreen();
+        screen = new LocationScreen();
         setScreen(screen);
     }
 

@@ -9,7 +9,7 @@ import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Disposable;
 import org.jetbrains.annotations.NotNull;
 
-public class PlayerFigure implements Disposable
+public class Figure implements Disposable
 {
     private static final float walkingSpeed = 400.f;
 
@@ -21,7 +21,7 @@ public class PlayerFigure implements Disposable
     private final Texture standingTexture;
     private final Array<Texture> runningFrames = new Array<>();
 
-    public PlayerFigure(@NotNull Vector2 startingPosition)
+    public Figure(@NotNull Vector2 startingPosition)
     {
         standingTexture = new Texture("man.png");
         sprite = new Sprite(standingTexture);

@@ -8,20 +8,20 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 
-public class CombatScreen implements Screen
+public class LocationScreen implements Screen
 {
     private final UIManager uiManager;
     private final OrthographicCamera camera;
     private final ScreenViewport viewport;
     private final Level level;
     
-    public CombatScreen()
+    public LocationScreen()
     {
         camera = new OrthographicCamera();
         viewport = new ScreenViewport(camera);
         level = new Level();
         uiManager = new UIManager();
-        CombatInput input = new CombatInput(camera, viewport, level);
+        LocationInput input = new LocationInput(camera, viewport, level);
         InputMultiplexer inputMultiplexer = new InputMultiplexer();
         
         camera.position.set(level.getPlayerPosition().x, level.getPlayerPosition().y, 0);

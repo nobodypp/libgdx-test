@@ -4,10 +4,12 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.maps.MapLayer;
 import com.badlogic.gdx.maps.objects.PointMapObject;
+import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Disposable;
@@ -16,36 +18,59 @@ import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
 
+
 public class Level implements Disposable
 {
     private final TiledMap map;
     private final OrthogonalTiledMapRenderer renderer;
     private final TiledMapTileLayer groundLayer;
     private final MapLayer objectLayer;
-    private final PlayerFigure player;
+    private final Figure player;
     private final SpriteBatch spriteBatch;
     static final float[] PRZEKATNA = {0, 1, 1.4142135623730951f};
     
     private final int gridWidth;
     private final int gridHeight;
-    private final float tileWidth;
-    private final float tileHeight;
+    private final boolean[][] blockedTiles;
     
     public Level()
     {
         map = new TmxMapLoader().load("tiled-map.tmx");
-        renderer = new OrthogonalTiledMapRenderer(map, .5f);
+        renderer = new OrthogonalTiledMapRenderer(map);
         groundLayer = (TiledMapTileLayer) map.getLayers().get("ground");
-        tileWidth = groundLayer.getTileWidth() * renderer.getUnitScale();
-        tileHeight = groundLayer.getTileHeight() * renderer.getUnitScale();
         
         objectLayer = map.getLayers().get("objects");
-        player = new PlayerFigure(getStartingPosition());
+        player = new Figure(getStartingPosition());
         spriteBatch = new SpriteBatch();
-        
         
         gridWidth = groundLayer.getWidth() + 1;
         gridHeight = groundLayer.getHeight() + 1;
+        
+        blockedTiles = new boolean[groundLayer.getWidth()][groundLayer.getHeight()];
+        prepareBlockedTiles();
+    }
+    
+    private void prepareBlockedTiles()
+    {
+        for (RectangleMapObject rectangleMapObject : objectLayer.getObjects().getByType(RectangleMapObject.class))
+        {
+            if (!"Blocker".equals(rectangleMapObject.getProperties().get("type"))) continue;
+            
+            Rectangle rectangle = rectangleMapObject.getRectangle();
+            
+            int x1 = Math.max((int) Math.floor(rectangle.x / groundLayer.getTileWidth()), 0);
+            int y1 = Math.max((int) Math.floor(rectangle.y / groundLayer.getTileHeight()), 0);
+            int x2 = Math.min((int) Math.ceil((rectangle.x + rectangle.width) / groundLayer.getTileWidth()), groundLayer.getWidth());
+            int y2 = Math.min((int) Math.ceil((rectangle.y + rectangle.height) / groundLayer.getTileHeight()), groundLayer.getHeight());
+            
+            for (int x = x1; x < x2; x++)
+            {
+                for (int y = y1; y < y2; y++)
+                {
+                    blockedTiles[x][y] = true;
+                }
+            }
+        }
     }
 
     public void render(OrthographicCamera camera, float delta)
@@ -73,16 +98,18 @@ public class Level implements Disposable
     @Contract(" -> new")
     private @NotNull Vector2 getStartingPosition()
     {
-        Vector2 position = new Vector2(((PointMapObject) objectLayer.getObjects().get("start")).getPoint());
-        position.scl(renderer.getUnitScale());
-        return pixelToClosestWorldPosition(position);
+        for (PointMapObject point : objectLayer.getObjects().getByType(PointMapObject.class))
+        {
+            if ("Start".equals(point.getProperties().get("type"))) return pixelToClosestWorldPosition(point.getPoint());
+        }
+        return new Vector2();
     }
     
     @Contract("_ -> new")
     private @NotNull Vector2 pixelToClosestWorldPosition(@NotNull Vector2 pixelPosition)
     {
-        float x = Math.round(pixelPosition.x / tileWidth) * tileWidth;
-        float y = Math.round(pixelPosition.y / tileHeight) * tileHeight;
+        float x = Math.round(pixelPosition.x / groundLayer.getTileWidth()) * groundLayer.getTileWidth();
+        float y = Math.round(pixelPosition.y / groundLayer.getTileHeight()) * groundLayer.getTileHeight();
 
         return new Vector2(x, y);
     }
@@ -90,15 +117,15 @@ public class Level implements Disposable
     public void mouseClicked(Vector2 mouseWorldPosition)
     {
         Vector2 playerWorldPosition = pixelToClosestWorldPosition(player.getPosition());
-        int startX = (int) (playerWorldPosition.x / tileWidth);
-        int startY = (int) (playerWorldPosition.y / tileHeight);
+        int startX = (int) (playerWorldPosition.x / groundLayer.getTileWidth());
+        int startY = (int) (playerWorldPosition.y / groundLayer.getTileHeight());
         Vector2 destinationWorldPosition = pixelToClosestWorldPosition(mouseWorldPosition);
-        int destX = (int) (destinationWorldPosition.x / tileWidth);
-        int destY = (int) (destinationWorldPosition.y / tileHeight);
+        int destX = (int) (destinationWorldPosition.x / groundLayer.getTileWidth());
+        int destY = (int) (destinationWorldPosition.y / groundLayer.getTileHeight());
         Array<Integer> path = findPath(startX, startY, destX, destY);
         if (path.size >= 2)
         {
-            player.targetPosition(new Vector2(coordsToX(path.get(1)) * tileWidth, coordsToY(path.get(1)) * tileHeight));
+            player.targetPosition(new Vector2(coordsToX(path.get(1)) * groundLayer.getTileWidth(), coordsToY(path.get(1)) * groundLayer.getTileHeight()));
         }
     }
     
@@ -107,14 +134,28 @@ public class Level implements Disposable
         return player.getPosition();
     }
     
-    public boolean areCoordsFree(int x, int y)
+    private boolean areCoordsBlocked(int x, int y)
     {
-        return x > 0 && x < gridWidth && y > 0 && y < gridHeight;
+        if (x <= 0 || x >= gridWidth - 1 || y <= 0 || y >= gridHeight - 1) return true;
+        return blockedTiles[x][y] || blockedTiles[x - 1][y] || blockedTiles[x][y - 1] || blockedTiles[x - 1][y - 1];
+    }
+    private boolean isWayBlocked(int x, int y, int dx, int dy)
+    {
+        return areCoordsBlocked(x + dx, y) || areCoordsBlocked(x, y + dy) || areCoordsBlocked(x + dx, y + dy);
     }
     
-    private int calculateCoords(int x, int y) {return x * gridHeight + y;}
-    private int coordsToX(int coords) {return  coords / gridHeight; }
-    private int coordsToY(int coords) {return coords % gridHeight;}
+    private int calculateCoords(int x, int y)
+    {
+        return x * gridHeight + y;
+    }
+    private int coordsToX(int coords)
+    {
+        return  coords / gridHeight;
+    }
+    private int coordsToY(int coords)
+    {
+        return coords % gridHeight;
+    }
     private float heuristic(int x, int y, int endX, int endY)
     {
         int dx = Math.abs(endX - x);
@@ -124,9 +165,9 @@ public class Level implements Disposable
         return max + (1.41421356f - 1f) * min;
     }
     
-    public Array<Integer> findPath(int startX, int startY, int endX, int endY)
+    private @NotNull Array<Integer> findPath(int startX, int startY, int endX, int endY)
     {
-        if (!areCoordsFree(endX, endY)) return new Array<>();
+        if (areCoordsBlocked(endX, endY)) return new Array<>();
         
         float[][] score = new float[gridWidth][gridHeight];
         int[][] whereToGo = new int[gridWidth][gridHeight];
@@ -149,8 +190,7 @@ public class Level implements Disposable
             int current = entry.getValue();
             x = coordsToX(current);
             y = coordsToY(current);
-            if (entry.getKey() > score[x][y] + heuristic(x, y, startX, startY))
-                continue;
+            if (entry.getKey() > score[x][y] + heuristic(x, y, startX, startY)) continue;
             
             if (x == startX && y == startY)
             {
@@ -165,7 +205,7 @@ public class Level implements Disposable
                     if (dx == 0 && dy == 0) continue;
                     
                     nx = x + dx; ny = y + dy;
-                    if (!areCoordsFree(nx, ny)) continue;
+                    if (isWayBlocked(x, y, dx, dy)) continue;
                     
                     float tentativeScore = score[x][y] + PRZEKATNA[(dx * dx) + (dy * dy)];
                     if (tentativeScore < score[nx][ny])

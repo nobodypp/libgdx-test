@@ -7,7 +7,7 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.viewport.Viewport;
 
-public class CombatInput extends InputAdapter
+public class LocationInput extends InputAdapter
 {
     private final OrthographicCamera camera;
     private final Viewport viewport;
@@ -17,7 +17,7 @@ public class CombatInput extends InputAdapter
     private boolean clicking = false;
     private final Vector2 previousMousePos = new Vector2();
     
-    public CombatInput(OrthographicCamera camera, Viewport viewport, Level level)
+    public LocationInput(OrthographicCamera camera, Viewport viewport, Level level)
     {
         this.camera = camera;
         this.viewport = viewport;
